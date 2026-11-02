@@ -70,5 +70,10 @@
     "source": "C:\\Users\\User\\Desktop\\MDH\\PICTURES\\JPEG\\DSC_1138.jpg",
     "sha256": "e5969256f57271db844bb90a817ecf69ccd2a0106d193a74650097e26fd07043",
     "use": "Hotel-supplied parking photograph; original preserved"
+  },
+  {
+    "file": "rooms/standard-room1.jpeg",
+    "source": "C:\\Users\\User\\Desktop\\MDH\\PICTURES\\Standard room\\Standard room1.jpeg",
+    "use": "User-supplied Standard Room photograph for Meridian Drive Hotel"
   }
 ]
