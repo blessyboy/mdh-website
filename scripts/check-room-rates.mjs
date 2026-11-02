@@ -11,7 +11,7 @@ const expected = [
   { id: "standard", name: "Standard Room", rate: "GH¢450.00", file: "Single Standard.jpg", output: "single-standard.jpg" },
   { id: "standard-double", name: "Standard Double", rate: "GH¢650.00", file: "Double Standard.jpg", output: "double-standard.jpg" },
   { id: "deluxe", name: "Deluxe Room", rate: "GH¢750.00", file: "Deluxe.jpg", output: "deluxe.jpg" },
-  { id: "executive", name: "Executive Room", rate: "GH¢850.00", file: "Executive Suite Room.jpg", output: "executive.jpg" },
+  { id: "executive", name: "Executive Room", rate: "GH¢850.00", file: null, output: "executive-suite-3.jpeg" },
   { id: "suite", name: "Suite", rate: "GH¢1,050.00", file: null, output: null },
 ];
 await mkdir("qa", { recursive: true });
@@ -20,7 +20,11 @@ try {
     const hash = data => createHash("sha256").update(data).digest("hex");
     assert.equal(hash(await readFile(`Our rooms/${room.file}`)), hash(await readFile(`public/images/rooms/${room.output}`)));
   }
-  report.checks.push("All four supplied bedroom photos copied without modification");
+  const imageSources = JSON.parse(await readFile("public/images/sources.json", "utf8"));
+  const executiveSource = imageSources.find(item => item.file === "rooms/executive-suite-3.jpeg");
+  assert.ok(executiveSource?.sha256);
+  assert.equal(createHash("sha256").update(await readFile("public/images/rooms/executive-suite-3.jpeg")).digest("hex"), executiveSource.sha256);
+  report.checks.push("Original bedroom photos and replacement Executive photograph match their source hashes");
   for (const width of [1440,390,320]) {
     const context = await browser.newContext({ viewport: { width, height: 950 }, reducedMotion: "reduce" });
     const page = await context.newPage();

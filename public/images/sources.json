@@ -75,5 +75,11 @@
     "file": "rooms/standard-room1.jpeg",
     "source": "C:\\Users\\User\\Desktop\\MDH\\PICTURES\\Standard room\\Standard room1.jpeg",
     "use": "User-supplied Standard Room photograph for Meridian Drive Hotel"
+  },
+  {
+    "file": "rooms/executive-suite-3.jpeg",
+    "source": "C:\\Users\\User\\Desktop\\MDH\\PICTURES\\Executive\\Executive Suite 3.jpeg",
+    "sha256": "7edc0008d136277ec33029e1778bb9126f48273968d22215dad5d7d71fe40ac4",
+    "use": "Hotel-supplied Executive Room replacement photograph; original preserved"
   }
 ]
