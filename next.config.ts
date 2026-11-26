@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // cPanel Passenger starts the app through app.js. Keep the regular Next.js
+  // server output there; the Docker image opts into standalone output.
+  ...(process.env.NEXT_OUTPUT_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   // Sharp's optional native shared libraries are loaded dynamically and can be
   // omitted by tracing (confirmed on Windows). Ship the complete native package.
   outputFileTracingIncludes: {

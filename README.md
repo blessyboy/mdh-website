@@ -85,7 +85,9 @@ The scripts use the locally installed Chrome without downloading another browser
 
 ## Deployment preparation
 
-The frontend uses Next.js standalone output with a process health endpoint at `/api/health`. The non-root multi-stage `Dockerfile` copies only traced runtime files, static chunks, and public assets. Build/run commands, when Docker is available:
+The project supports StormerHost cPanel Node.js Selector through `app.js`, which starts the Next.js server on the port assigned by Passenger. In cPanel, create the application with Node.js 22.23.5, Production mode, an application root containing the project, the intended domain/URL, and startup file `app.js`. Upload the source and lockfile, activate the Node.js environment shown by cPanel, install dependencies with `npm ci`, and run `npm run build`. Keep `public/`, `.next/`, `node_modules/`, and `app.js` inside the application root. Add the contact email secrets as cPanel environment variables; do not upload `.env.local`. Restart the application after a build or environment change. The contact form requires a verified Resend sender and its server-only settings; see [contact email setup](docs/contact-email.md).
+
+The build command uses webpack for Next.js 16. The Docker deployment remains a separate standalone build: the non-root multi-stage `Dockerfile` copies only traced runtime files, static chunks, and public assets. Build/run commands, when Docker is available:
 
 ```powershell
 docker build -t mdh-website .
@@ -96,4 +98,4 @@ Docker is not installed in the audit environment, so those commands and containe
 
 Production headers include a baseline CSP, anti-framing, nosniff, referrer/permissions policy, and HSTS configuration. The CSP intentionally permits inline bootstrap scripts/styles to retain static rendering; it is not a strict XSS prevention policy. HTTPS enforcement, monitoring, rollback, and the future separate backend remain release tasks described in the readiness report.
 
-Standalone file tracing explicitly includes Sharp and its native shared libraries. This fixes a verified Windows packaging failure where the optimizer silently served original-size images despite HTTP 200 responses. `audit:http` now decodes a returned image and checks its actual width and transfer budget. Fresh deployment caches are required when applying this fix over cached fallback responses.
+Standalone file tracing explicitly includes Sharp and its native shared libraries for Docker. The cPanel deployment uses the platform's installed dependencies and the regular Next.js server build. `audit:http` decodes a returned image and checks its actual width and transfer budget. Fresh deployment caches are required when applying the Sharp tracing fix over cached fallback responses.
