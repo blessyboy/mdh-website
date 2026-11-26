@@ -85,7 +85,9 @@ The scripts use the locally installed Chrome without downloading another browser
 
 ## Deployment preparation
 
-The project supports StormerHost cPanel Node.js Selector through `app.js`, which starts the Next.js server on the port assigned by Passenger. In cPanel, create the application with Node.js 22.23.5, Production mode, an application root containing the project, the intended domain/URL, and startup file `app.js`. Upload the source and lockfile, activate the Node.js environment shown by cPanel, install dependencies with `npm ci`, and run `npm run build`. Keep `public/`, `.next/`, `node_modules/`, and `app.js` inside the application root. Add the contact email secrets as cPanel environment variables; do not upload `.env.local`. Restart the application after a build or environment change. The contact form requires a verified Resend sender and its server-only settings; see [contact email setup](docs/contact-email.md).
+The project supports StormerHost cPanel Node.js Selector through `app.js`, which starts the Next.js server on the port assigned by Passenger. Create the application with Node.js 22.23.5, Production mode, an application root (for example, `mdh-website-app`), the intended domain/URL, and startup file `app.js`. cPanel creates a placeholder `app.js`; upload the repository into the application root and overwrite that placeholder with this project's `app.js`. Activate the Node.js environment using the command shown by cPanel, then run `npm ci` and `npm run build` from the application root. Keep `public/`, `.next/`, `node_modules/`, and `app.js` inside the application root.
+
+Set `RESEND_API_KEY`, `CONTACT_FROM_EMAIL` (an address on a verified Resend domain), `CONTACT_TO_EMAIL`, and `CONTACT_SITE_ORIGIN` (the exact public origin, such as `https://meridiandrivehotel.com`) in cPanel's application environment variables. Do not upload `.env.local`. Restart the application after a build or environment change. See [contact email setup](docs/contact-email.md) for sender and delivery requirements.
 
 The build command uses webpack for Next.js 16. The Docker deployment remains a separate standalone build: the non-root multi-stage `Dockerfile` copies only traced runtime files, static chunks, and public assets. Build/run commands, when Docker is available:
 
@@ -94,7 +96,7 @@ docker build -t mdh-website .
 docker run --rm --init -p 127.0.0.1:3000:3000 mdh-website
 ```
 
-Docker is not installed in the audit environment, so those commands and container execution are not verified. The standalone Node runtime was tested directly. `.github/workflows/verify.yml` defines installation, tests, production build, HTTP/browser/security/performance checks, and retained evidence. GitHub-hosted execution and deployment remain unverified. Node 24 LTS is selected for deployment; local checks used Node 26.10.0.
+Docker is not installed in the audit environment, so those commands and container execution are not verified. The standalone Node runtime was tested directly. `.github/workflows/verify.yml` defines installation, tests, production build, HTTP/browser/security/performance checks, and retained evidence. GitHub-hosted execution and deployment remain unverified. StormerHost's Node.js 22.23.5 satisfies the project's `>=22.19.0` runtime requirement; the Docker image uses Node 24, and local checks used Node 26.10.0.
 
 Production headers include a baseline CSP, anti-framing, nosniff, referrer/permissions policy, and HSTS configuration. The CSP intentionally permits inline bootstrap scripts/styles to retain static rendering; it is not a strict XSS prevention policy. HTTPS enforcement, monitoring, rollback, and the future separate backend remain release tasks described in the readiness report.
 
