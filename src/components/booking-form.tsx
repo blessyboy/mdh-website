@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight, BedDouble, Check, Clock3, Leaf, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { roomCollection } from "@/data/hotel";
-import { localDate, nextDay, stayNights, validDate, validateStay, type Stay, type StayErrors } from "@/lib/stay";
+import { localDate, nextDay, normalizeStay, stayNights, validDate, validateStay, type Stay, type StayErrors } from "@/lib/stay";
 import { Button } from "./ui";
 import { PreviewForm } from "./preview-form";
 import { formatGhs, roomSubtotal } from "@/lib/rates";
@@ -19,6 +19,14 @@ export function BookingForm({ initialStay }: { initialStay: Stay }) {
   const errorSummary = useRef<HTMLDivElement>(null);
   const completedSummary = useRef<HTMLDivElement>(null);
   useEffect(() => { setToday(localDate(new Date())); }, []);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const query = Object.fromEntries(["checkIn", "checkOut", "guests", "room"].map(key => {
+      const values = params.getAll(key);
+      return [key, values.length === 1 ? values[0] : undefined];
+    }));
+    setStay(normalizeStay(query, roomCollection.map(item => item.name)));
+  }, []);
   useEffect(() => { if (Object.values(errors).some(Boolean)) errorSummary.current?.focus(); }, [errors]);
   useEffect(() => { if (complete) completedSummary.current?.focus(); }, [complete]);
   const room = roomCollection.find(item => item.name === stay.room) ?? roomCollection[0];
