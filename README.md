@@ -91,3 +91,32 @@ The scripts use the locally installed Chrome without downloading another browser
 Build the site on your computer with Node.js 22.19 or later, then deploy only the contents of the generated `out/` folder to the domain's document root (usually `public_html/`). In cPanel File Manager, upload the contents of `out/` so that `index.html`, `.htaccess`, `_next/`, and `images/` are directly inside the document root. Do not create a cPanel Node.js application or upload the repository root for this static deployment. The included `.htaccess` configures Apache/LiteSpeed security headers and the exported 404 page. If cPanel hides dotfiles, enable “Show Hidden Files” and confirm `.htaccess` was uploaded.
 
 Build locally with `npm ci` followed by `npm run build`; the ready-to-upload artifact is `out/`. This export does not include a server-side email API. The contact form prepares an email draft on the visitor's device; an external form service or separate backend can be connected later if automatic delivery is required.
+
+### Automatic GitHub-to-StormerHost deployment
+
+`.github/workflows/verify.yml` builds and checks the site on pushes to `main`. After those checks pass, its optional deployment job transfers `out/` to StormerHost using `rsync` over SSH. It is disabled until `STORMERHOST_DEPLOY_ENABLED` is set to `true`. StormerHost documents SFTP on port 22; this workflow uses SSH and additionally requires `rsync` to be available on the hosting account. Confirm that with StormerHost support or from the cPanel Terminal using `command -v rsync` before enabling the job. See StormerHost's [SFTP upload guide](https://support.stormerhost.com/knowledgebase/upload-website-files-using-sftp-filezilla/).
+
+Before enabling the deployment job:
+
+1. In cPanel, open **Domains** and copy the exact document root for `meridiandrivehotel.com`. Back up that folder. The workflow uses `rsync --delete-after` to remove obsolete deployed files from this directory; it preserves `.well-known/`, `cgi-bin/`, and `.ftpquota`.
+2. In cPanel **SSH Access**, enable SSH and create/authorize a dedicated deployment key pair with no passphrase. Keep its private key secret. Get the SSH server host key and verify its fingerprint with StormerHost support before trusting it.
+3. In GitHub, open **Settings → Secrets and variables → Actions** for `blessyboy/mdh-website`. Add these repository variables:
+
+   | Variable | Value |
+   | --- | --- |
+   | `STORMERHOST_DEPLOY_ENABLED` | `true` (set this last) |
+   | `STORMERHOST_SSH_HOST` | The SSH hostname shown by StormerHost/cPanel |
+   | `STORMERHOST_SSH_PORT` | `22`, unless the host specifies another port |
+   | `STORMERHOST_DOCUMENT_ROOT` | The exact absolute document root, ending in `/` |
+
+   Add these repository secrets:
+
+   | Secret | Value |
+   | --- | --- |
+   | `STORMERHOST_SSH_USER` | Your cPanel SSH username |
+   | `STORMERHOST_SSH_PRIVATE_KEY` | The dedicated private deployment key |
+   | `STORMERHOST_SSH_KNOWN_HOSTS` | The verified SSH host-key line for that host and port |
+
+4. Set `STORMERHOST_DEPLOY_ENABLED` to `true` only after checking the hostname, key, and destination path. A successful workflow run on a push to `main` will then publish the verified static site. Pull requests and other branches do not deploy.
+
+Saving a file does not push it to GitHub. Commit and push changes to `main` (or use VS Code Source Control to commit and Sync Changes); GitHub Actions then builds and deploys them automatically. The workflow builds `out/` in GitHub, so cPanel does not need Node.js.

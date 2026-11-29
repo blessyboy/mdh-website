@@ -6,13 +6,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: verify-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    concurrency:
+      group: verify-${{ github.ref }}-${{ github.event_name }}
+      cancel-in-progress: true
     env:
       NEXT_TELEMETRY_DISABLED: 1
       PREVIEW_URL: http://127.0.0.1:3010
@@ -47,6 +47,14 @@ jobs:
       - run: npm run check:room-rates
       - run: npm run check:contact
       - run: npm run audit:performance
+      - name: Upload the verified static site
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: static-site
+          path: out/
+          include-hidden-files: true
+          retention-days: 1
       - name: Stop production server
         if: always()
         run: if test -f qa/server.pid; then kill "$(cat qa/server.pid)" || true; fi
@@ -56,3 +64,51 @@ jobs:
           name: website-audit-evidence
           path: qa/
           retention-days: 14
+
+  deploy:
+    name: Deploy static site to StormerHost
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.STORMERHOST_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: stormerhost-production-deploy
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Download verified static site
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: static-site
+          path: deploy/
+      - name: Confirm deployment files are present
+        run: test -f deploy/index.html && test -f deploy/.htaccess && test -f deploy/404.html
+      - name: Deploy with rsync over SSH
+        env:
+          STORMERHOST_SSH_HOST: ${{ vars.STORMERHOST_SSH_HOST }}
+          STORMERHOST_SSH_PORT: ${{ vars.STORMERHOST_SSH_PORT || '22' }}
+          STORMERHOST_DOCUMENT_ROOT: ${{ vars.STORMERHOST_DOCUMENT_ROOT }}
+          STORMERHOST_SSH_USER: ${{ secrets.STORMERHOST_SSH_USER }}
+          STORMERHOST_SSH_PRIVATE_KEY: ${{ secrets.STORMERHOST_SSH_PRIVATE_KEY }}
+          STORMERHOST_SSH_KNOWN_HOSTS: ${{ secrets.STORMERHOST_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${STORMERHOST_SSH_HOST:?Set the STORMERHOST_SSH_HOST repository variable}"
+          : "${STORMERHOST_DOCUMENT_ROOT:?Set the verified document root repository variable}"
+          : "${STORMERHOST_SSH_USER:?Set the STORMERHOST_SSH_USER repository secret}"
+          : "${STORMERHOST_SSH_PRIVATE_KEY:?Set the STORMERHOST_SSH_PRIVATE_KEY repository secret}"
+          : "${STORMERHOST_SSH_KNOWN_HOSTS:?Set the verified STORMERHOST_SSH_KNOWN_HOSTS repository secret}"
+          [[ "$STORMERHOST_SSH_PORT" =~ ^[0-9]{1,5}$ ]]
+          [[ "$STORMERHOST_DOCUMENT_ROOT" == /*/ ]]
+          deploy_key="$RUNNER_TEMP/stormerhost_deploy_key"
+          known_hosts="$RUNNER_TEMP/stormerhost_known_hosts"
+          printf '%s\n' "$STORMERHOST_SSH_PRIVATE_KEY" > "$deploy_key"
+          printf '%s\n' "$STORMERHOST_SSH_KNOWN_HOSTS" > "$known_hosts"
+          chmod 600 "$deploy_key" "$known_hosts"
+          ssh-keygen -y -f "$deploy_key" > /dev/null
+          rsync --archive --compress --delete-after \
+            --exclude='.well-known/' --exclude='cgi-bin/' --exclude='.ftpquota' \
+            --rsh="ssh -i $deploy_key -p $STORMERHOST_SSH_PORT -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$known_hosts" \
+            deploy/ "$STORMERHOST_SSH_USER@$STORMERHOST_SSH_HOST:$STORMERHOST_DOCUMENT_ROOT"
