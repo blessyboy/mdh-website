@@ -1,6 +1,7 @@
 node_modules/
 .next/
 out/
+mdh-static-deploy.zip
 *.tsbuildinfo
 .env*
 !.env.example
