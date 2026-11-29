@@ -43,4 +43,4 @@ const booking = await getPage("/booking");
 assert.ok(booking.includes("Your stay, your way."), "static booking page renders");
 const missing = await fetch(new URL("/this-page-does-not-exist", base));
 assert.equal(missing.status, 404, "unknown page returns HTTP 404");
-console.log(`PASS ${links.size} internal links, ${assets.size} image variants, booking prefills, malformed queries, and 404 behavior`);
+console.log(`PASS ${links.size} internal links, ${assets.size} static images, booking page, and 404 behavior`);

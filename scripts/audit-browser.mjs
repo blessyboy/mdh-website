@@ -116,14 +116,13 @@ try {
   });
   await check("contact validation and prepared email draft", async () => {
     await page.goto(base + "/contact", { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: "Send Inquiry", exact: true }).click();
+    await page.getByRole("button", { name: "Prepare Email", exact: true }).click();
     assert.equal(await page.locator(".form-error[role=alert]").isVisible(), true);
     assert.equal(await page.locator(".form-error[role=alert]").evaluate(el => el === document.activeElement), true);
     await axe("contact validation errors");
     await page.locator("#contact-name").fill("Test Guest"); await page.locator("#contact-email").fill("test@example.com");
     await page.locator("#contact-subject").selectOption("General Inquiry"); await page.locator("#contact-privacyConsent").check(); await page.locator("#contact-message").fill("A local form validation check only.");
-    const posts = [];
-    await page.getByRole("button", { name: "Send Inquiry", exact: true }).click();
+    await page.getByRole("button", { name: "Prepare Email", exact: true }).click();
     assert.equal(await page.getByText("Your email draft is ready.", { exact: false }).isVisible(), true);
     const draft = new URL(await page.getByRole("link", { name: "Open the draft" }).getAttribute("href"));
     assert.equal(draft.protocol, "mailto:"); assert.equal(draft.pathname, "info@meridiandrivehotel.com");

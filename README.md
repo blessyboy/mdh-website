@@ -19,7 +19,7 @@ npm.cmd test
 npm.cmd run build
 ```
 
-The form tests use Node's TypeScript stripping. With the server running, run `npm.cmd run check:routes` to check every page, internal link, rendered image variant, booking prefill, malformed booking query, and the 404 response. Override `PREVIEW_URL` to check a different server.
+The form tests use Node's TypeScript stripping. With a local preview running, `npm.cmd run check:routes` checks page output, internal links, images, and the 404 response. Override `PREVIEW_URL` to check another server.
 
 ## Current scope
 

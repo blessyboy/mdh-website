@@ -26,10 +26,10 @@ try {
     await page.screenshot({path:`qa/contact-updated-${width}.png`,fullPage:true});
     result.pages.push({width,overflow,violations:axe.violations.length});
     if(width===390) {
-      await page.getByRole("button",{name:"Send Inquiry",exact:true}).click();
+      await page.getByRole("button",{name:"Prepare Email",exact:true}).click();
       await page.locator("#contact-name").fill("Browser test"); await page.locator("#contact-email").fill("test@example.com");
       await page.locator("#contact-subject").selectOption("General Inquiry"); await page.locator("#contact-privacyConsent").check(); await page.locator("#contact-checkIn").fill("2028-12-10"); await page.locator("#contact-checkOut").fill("2028-12-12"); await page.locator("#contact-message").fill("A simulated browser test; no email will be sent.");
-      await page.getByRole("button",{name:"Send Inquiry",exact:true}).click();
+      await page.getByRole("button",{name:"Prepare Email",exact:true}).click();
       const draft = new URL(await page.getByRole("link",{name:"Open the draft"}).getAttribute("href"));
       assert.equal(draft.protocol,"mailto:"); assert.equal(draft.pathname,"info@meridiandrivehotel.com");
       assert.ok(new URLSearchParams(draft.search).get("body").includes("test@example.com"));
