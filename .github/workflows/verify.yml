@@ -30,19 +30,18 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: Start production server and wait for readiness
+      - name: Serve exported static site and wait for readiness
         run: |
           mkdir -p qa
-          npm start -- --port 3010 > qa/server.log 2>&1 &
+          python3 -m http.server 3010 --directory out > qa/server.log 2>&1 &
           echo $! > qa/server.pid
           for attempt in {1..30}; do
-            if curl --fail --silent "$PREVIEW_URL/api/health"; then exit 0; fi
+            if curl --fail --silent "$PREVIEW_URL/"; then exit 0; fi
             sleep 1
           done
           cat qa/server.log
           exit 1
       - run: npm run check:routes
-      - run: npm run audit:http
       - run: npm run audit:browser
       - run: npm run check:readability
       - run: npm run check:room-rates

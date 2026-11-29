@@ -114,7 +114,7 @@ try {
     await page.keyboard.press("Escape");
     assert.equal(await trigger.evaluate(el => el === document.activeElement), true);
   });
-  await check("contact validation and simulated email acceptance", async () => {
+  await check("contact validation and prepared email draft", async () => {
     await page.goto(base + "/contact", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Send Inquiry", exact: true }).click();
     assert.equal(await page.locator(".form-error[role=alert]").isVisible(), true);
@@ -123,10 +123,11 @@ try {
     await page.locator("#contact-name").fill("Test Guest"); await page.locator("#contact-email").fill("test@example.com");
     await page.locator("#contact-subject").selectOption("General Inquiry"); await page.locator("#contact-privacyConsent").check(); await page.locator("#contact-message").fill("A local form validation check only.");
     const posts = [];
-    await page.route("**/api/contact", async route => { posts.push(route.request().postDataJSON()); await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, reference: "browser-simulation" }) }); });
     await page.getByRole("button", { name: "Send Inquiry", exact: true }).click();
-    assert.equal(await page.getByText("Thank you. Your message has been submitted to the hotel.", { exact: false }).isVisible(), true);
-    assert.equal(posts.length, 1); assert.equal(posts[0].email, "test@example.com");
+    assert.equal(await page.getByText("Your email draft is ready.", { exact: false }).isVisible(), true);
+    const draft = new URL(await page.getByRole("link", { name: "Open the draft" }).getAttribute("href"));
+    assert.equal(draft.protocol, "mailto:"); assert.equal(draft.pathname, "info@meridiandrivehotel.com");
+    assert.ok(new URLSearchParams(draft.search).get("body").includes("test@example.com"));
   });
   await check("booking prefill, dates, published rates, and local-only completion", async () => {
     await page.goto(base + "/booking?room=Suite&guests=6", { waitUntil: "networkidle" });
